@@ -6,7 +6,7 @@ let receivedResponse = false;
 
 ws.on('open', () => {
     console.log('WebSocket client connected');
-    const stream = fs.createReadStream('test.wav', { highWaterMark: 4096 });
+    const stream = fs.createReadStream('files/test.wav', { highWaterMark: 4096 });
     let totalSent = 0;
     
     stream.on('data', (chunk) => {
@@ -17,16 +17,20 @@ ws.on('open', () => {
         }
     });
     
-    stream.on('end', () => {
+    stream.on('end', async () => {
         console.log('Audio stream ended, sending end signal');
-        // Wait a tiny bit to ensure all chunks are sent, then send end signal
-        setTimeout(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-                const endMessage = JSON.stringify({ type: 'end' });
-                console.log(`Sending end signal: ${endMessage}`);
-                ws.send(endMessage);
-            }
-        }, 200);
+        // Wait a bit to ensure all chunks are sent, then send end signal
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        if (ws.readyState === WebSocket.OPEN) {
+            const endMessage = JSON.stringify({ type: 'end' });
+            console.log(`Sending end signal: ${endMessage}`);
+            // Send as text frame explicitly
+            ws.send(endMessage);
+            console.log('End signal sent successfully, waiting for response...');
+        } else {
+            console.error('WebSocket not open, readyState:', ws.readyState);
+        }
     });
     
     stream.on('error', (error) => {

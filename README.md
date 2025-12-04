@@ -80,7 +80,7 @@ Upload an audio file for transcription.
 **Example:**
 ```bash
 curl -X POST http://localhost:8000/transcribe \
-  -F "audio=@test.wav"
+  -F "audio=@files/test.wav"
 ```
 
 **Response:**
@@ -117,7 +117,7 @@ import fs from 'fs';
 const ws = new WebSocket('ws://localhost:8000/ws/transcribe');
 
 ws.on('open', () => {
-  const stream = fs.createReadStream('test.wav', { highWaterMark: 4096 });
+  const stream = fs.createReadStream('files/test.wav', { highWaterMark: 4096 });
   
   stream.on('data', (chunk) => {
     ws.send(chunk);
@@ -155,11 +155,11 @@ make test-rest
 Or manually:
 ```bash
 curl -X POST http://localhost:8000/transcribe \
-  -F "audio=@test.wav"
+  -F "audio=@files/test.wav"
 ```
 
 **Requirements:**
-- A file named `test.wav` must exist in the project root
+- A file named `test.wav` must exist in the `files/` directory
 - The container must be running
 
 ### WebSocket Test
@@ -177,7 +177,7 @@ This will:
 4. Display the transcription result
 
 **Requirements:**
-- A file named `test.wav` must exist in the container
+- A file named `test.wav` must exist in the `files/` directory
 - The container must be running
 
 ## Project Structure
@@ -188,10 +188,12 @@ whisper-transcribe/
 ├── docker-compose.yml     # Docker Compose configuration
 ├── Makefile               # Convenience commands
 ├── package.json           # Node.js dependencies
-├── server.js              # Express server and WebSocket handler
-├── whisper.js             # Whisper transcription wrapper
-├── ws-client.js           # WebSocket test client
-└── test.wav               # Test audio file (not included)
+├── src/                   # Source code directory
+│   ├── server.js          # Express server and WebSocket handler
+│   ├── whisper.js         # Whisper transcription wrapper
+│   └── ws-client.js       # WebSocket test client
+└── files/                 # Test files directory
+    └── test.wav           # Test audio file (not included in repo)
 ```
 
 ## Make Commands
@@ -222,8 +224,8 @@ whisper-transcribe/
 The service uses the `ggml-tiny.bin` model by default. To use a different model:
 
 1. Download the model file
-2. Place it in the `models/` directory
-3. Update `whisper.js` to point to the new model
+2. Place it in the `models/` directory inside the container
+3. Update `src/whisper.js` to point to the new model path
 
 Available models:
 - `ggml-tiny.bin` (75 MB) - Fastest, least accurate
@@ -244,16 +246,45 @@ pnpm install
 # The Dockerfile shows the compilation process
 
 # Run the server
-pnpm start
+cd src
+node server.js
 ```
+
+**Note:** For local development, you'll need to:
+- Compile whisper.cpp manually
+- Download the model file to `models/` directory
+- Adjust paths in `whisper.js` if needed
+
+### Hot Reload Development
+
+The project is configured with Docker volumes for hot reload during development. Changes to files in the `src/` directory are automatically reflected in the container without needing to rebuild:
+
+```bash
+# Start the container with volumes mounted
+docker-compose up -d
+
+# Edit files in src/ directory
+# Changes are automatically available in the container
+# Just restart the Node.js process if needed
+docker-compose restart
+```
+
+**Mounted Volumes:**
+- `./src` → `/app/src` (source code)
+- `./files` → `/app/files` (test files)
 
 ### Rebuilding the Image
 
-After making changes to the code:
+Rebuild is only needed when:
+- Changing `Dockerfile`
+- Adding/removing dependencies in `package.json`
+- Changing build-time configuration
 
 ```bash
 make rebuild
 make run
+# Or with docker-compose:
+docker-compose up --build
 ```
 
 ## Troubleshooting

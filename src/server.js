@@ -90,9 +90,10 @@ wss.on('connection', (ws) => {
     ws.on('message', async (chunk) => {
         // Check if it's a string message (control message)
         if (typeof chunk === 'string') {
+            console.log(`Received string message (${chunk.length} chars):`, chunk);
             try {
                 const msg = JSON.parse(chunk);
-                console.log('Received control message:', msg);
+                console.log('Parsed control message:', msg);
                 if (msg.type === 'end') {
                     console.log('End signal received, processing audio...');
                     await processAudio(true);
@@ -105,22 +106,27 @@ wss.on('connection', (ws) => {
         }
         
         // Check if it's a small Buffer that might be a JSON control message
-        // Control messages are typically small (< 100 bytes) and contain only printable ASCII
+        // Control messages are typically small (< 100 bytes)
+        // IMPORTANT: Check this BEFORE adding to buffer
         if (Buffer.isBuffer(chunk) && chunk.length < 100) {
-            try {
-                const str = chunk.toString('utf8').trim();
-                // Check if it looks like JSON (starts with { and contains "type")
-                if (str.startsWith('{') && str.includes('"type"')) {
+            const str = chunk.toString('utf8').trim();
+            console.log(`Received small buffer (${chunk.length} bytes), checking if JSON:`, str);
+            
+            // First check if it looks like JSON (starts with { and ends with })
+            if (str.startsWith('{') && str.endsWith('}')) {
+                try {
                     const msg = JSON.parse(str);
-                    console.log('Received control message (from Buffer):', msg);
+                    console.log('✓ Received control message (from Buffer):', msg);
                     if (msg.type === 'end') {
-                        console.log('End signal received, processing audio...');
+                        console.log('✓✓✓ End signal received, processing audio...');
                         await processAudio(true);
-                        return;
+                        return; // IMPORTANT: Don't add to buffer
                     }
+                } catch (e) {
+                    console.log('Not a valid JSON message, treating as audio data:', e.message);
                 }
-            } catch (e) {
-                // Not a valid JSON message, will be treated as audio data below
+            } else {
+                console.log('Small buffer does not look like JSON (no { or }), treating as audio');
             }
         }
         

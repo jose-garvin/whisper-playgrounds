@@ -18,8 +18,8 @@ COPY package.json ./
 # RUN pnpm install --frozen-lockfile --prod || pnpm install
 RUN pnpm install
 
-
-COPY . .
+# Copy source code
+COPY src/ ./src/
 
 
 RUN git clone https://github.com/ggerganov/whisper.cpp.git && \
@@ -34,4 +34,4 @@ RUN mkdir -p /app/models && \
 
 EXPOSE 8000
 
-CMD ["node", "server.js"]
+CMD ["node", "src/server.js"]

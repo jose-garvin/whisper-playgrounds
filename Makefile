@@ -4,7 +4,7 @@ CONTAINER = whisper-node-container
 PORT = 8000
 
 # Audio test file
-AUDIO_TEST = test.wav
+AUDIO_TEST = files/test.wav
 
 # Build the image
 .PHONY: build
@@ -67,7 +67,7 @@ test-rest:
 .PHONY: test-ws
 test-ws:
 	@echo "Testing WebSocket connection..."
-	docker exec -it $(CONTAINER) node ws-client.js
+	docker exec -it $(CONTAINER) node src/ws-client.js
 
 
 .PHONY: clean

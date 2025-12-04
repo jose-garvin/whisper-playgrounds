@@ -6,8 +6,8 @@ import fs from 'fs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const WHISPER_BIN = path.join(__dirname, 'whisper.cpp', 'whisper-cli');
-const MODEL_PATH = path.join(__dirname, 'models', 'ggml-tiny.bin');
+const WHISPER_BIN = path.join(__dirname, '..', 'whisper.cpp', 'whisper-cli');
+const MODEL_PATH = path.join(__dirname, '..', 'models', 'ggml-tiny.bin');
 
 // Verify binary exists
 if (!fs.existsSync(WHISPER_BIN)) {

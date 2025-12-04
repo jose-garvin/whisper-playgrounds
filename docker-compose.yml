@@ -8,3 +8,10 @@ services:
     ports:
       - "8000:8000"
     restart: unless-stopped
+    volumes:
+      # Mount source code directory for hot reload during development
+      - ./src:/app/src
+      # Exclude node_modules to use the container's version
+      - /app/node_modules
+      # Mount files directory for test audio file
+      - ./files:/app/files
