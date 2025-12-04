@@ -1,0 +1,17 @@
+{
+  "name": "whisper-node",
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@10.24.0",
+  "description": "Whisper Node.js API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "ws-client": "node ws-client.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^2.0.2",
+    "ws": "^8.18.0"
+  }
+}
