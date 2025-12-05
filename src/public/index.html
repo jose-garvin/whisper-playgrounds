@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whisper Transcription Test UI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .recorder-section {
+            margin-bottom: 30px;
+        }
+
+        .recorder-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .record-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .record-btn.recording {
+            background: #e74c3c;
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+
+        .record-btn:not(.recording) {
+            background: #667eea;
+            color: white;
+        }
+
+        .record-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .record-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .status.processing {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .transcription {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 100px;
+            margin-bottom: 20px;
+        }
+
+        .transcription h3 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .transcription-text {
+            color: #333;
+            font-size: 18px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .transcription-text.empty {
+            color: #999;
+            font-style: italic;
+        }
+
+        .partial-transcription {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .partial-transcription h4 {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .partial-text {
+            color: #666;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-left: auto;
+        }
+
+        .ws-info {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Whisper Transcription</h1>
+        <p class="subtitle">Test the transcription API with your microphone</p>
+
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="rest">REST API</button>
+            <button class="mode-btn" data-mode="websocket">WebSocket (Real-time)</button>
+        </div>
+
+        <div class="language-selector" style="margin-bottom: 20px;">
+            <label for="language">Language:</label>
+            <select id="language" style="padding: 8px; border-radius: 5px; border: 1px solid #ddd; margin-left: 10px;">
+                <option value="auto">Auto Detect</option>
+                <option value="en">English</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="it">Italian</option>
+                <option value="pt">Portuguese</option>
+                <option value="nl">Dutch</option>
+                <option value="ja">Japanese</option>
+                <option value="zh">Chinese</option>
+            </select>
+        </div>
+
+        <div class="recorder-section">
+            <div class="recorder-controls">
+                <button id="recordBtn" class="record-btn">
+                    <span>🎤</span>
+                    <span id="recordBtnText">Start Recording</span>
+                </button>
+                <div class="timer" id="timer">00:00</div>
+            </div>
+
+            <div id="status" class="status info" style="display: none;"></div>
+
+            <div class="transcription">
+                <h3>Transcription</h3>
+                <div id="transcriptionText" class="transcription-text empty">Your transcription will appear here...</div>
+                <div id="partialTranscription" class="partial-transcription" style="display: none;">
+                    <h4>Partial (WebSocket only)</h4>
+                    <div id="partialText" class="partial-text"></div>
+                </div>
+            </div>
+
+            <div id="wsInfo" class="ws-info" style="display: none;">
+                <strong>WebSocket Mode:</strong> Audio is streamed in real-time. Transcriptions will appear as chunks are processed.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+        let recording = false;
+        let currentMode = 'rest';
+        let timerInterval;
+        let startTime;
+        let ws = null;
+        let wsBuffer = [];
+        
+        // Audio Context for WebSocket mode
+        let audioContext = null;
+        let processor = null;
+        let audioStream = null;
+
+        const recordBtn = document.getElementById('recordBtn');
+        const recordBtnText = document.getElementById('recordBtnText');
+        const timer = document.getElementById('timer');
+        const status = document.getElementById('status');
+        const transcriptionText = document.getElementById('transcriptionText');
+        const partialText = document.getElementById('partialText');
+        const partialTranscription = document.getElementById('partialTranscription');
+        const wsInfo = document.getElementById('wsInfo');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const languageSelect = document.getElementById('language');
+
+        // Mode selector
+        modeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMode = btn.dataset.mode;
+                
+                if (currentMode === 'websocket') {
+                    wsInfo.style.display = 'block';
+                } else {
+                    wsInfo.style.display = 'none';
+                    partialTranscription.style.display = 'none';
+                }
+
+                if (recording) {
+                    stopRecording();
+                }
+            });
+        });
+
+        // Record button
+        recordBtn.addEventListener('click', async () => {
+            if (!recording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        });
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioStream = stream; // Keep reference
+                audioChunks = [];
+                recording = true;
+
+                if (currentMode === 'websocket') {
+                    connectWebSocket();
+                    
+                    // WebSocket Mode: Use AudioContext for Raw PCM
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioContext = new AudioContext({ sampleRate: 16000 }); // Request 16kHz
+                    
+                    const source = audioContext.createMediaStreamSource(stream);
+                    
+                    // Use ScriptProcessor (buffer 4096 = ~0.25s at 16kHz)
+                    processor = audioContext.createScriptProcessor(4096, 1, 1);
+                    
+                    source.connect(processor);
+                    processor.connect(audioContext.destination); // Needed for Chrome?
+                    
+                    processor.onaudioprocess = (e) => {
+                        if (!recording) return;
+                        
+                        const inputData = e.inputBuffer.getChannelData(0);
+                        
+                        // Convert Float32 to Int16
+                        const buffer = new Int16Array(inputData.length);
+                        for (let i = 0; i < inputData.length; i++) {
+                            let s = Math.max(-1, Math.min(1, inputData[i]));
+                            buffer[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                        }
+                        
+                        if (ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(buffer.buffer);
+                        }
+                    };
+                    
+                } else {
+                    // REST Mode: Use MediaRecorder
+                    mediaRecorder = new MediaRecorder(stream, {
+                        mimeType: 'audio/webm;codecs=opus'
+                    });
+
+                    mediaRecorder.ondataavailable = (event) => {
+                        if (event.data.size > 0) {
+                            audioChunks.push(event.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        stream.getTracks().forEach(track => track.stop());
+                        sendToREST();
+                    };
+
+                    mediaRecorder.start(100);
+                }
+
+                recordBtn.classList.add('recording');
+                recordBtnText.textContent = 'Stop Recording';
+                startTimer();
+                showStatus('Recording...', 'info');
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                showStatus('Error accessing microphone. Please allow microphone access.', 'error');
+            }
+        }
+
+        function stopRecording() {
+            recording = false;
+            
+            if (currentMode === 'websocket') {
+                // Stop AudioContext recording
+                if (processor) {
+                    processor.disconnect();
+                    processor = null;
+                }
+                if (audioContext) {
+                    audioContext.close();
+                    audioContext = null;
+                }
+                if (audioStream) {
+                    audioStream.getTracks().forEach(track => track.stop());
+                }
+                
+                sendWebSocketEnd();
+            } else {
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+                // Stream stop handled in onstop for REST
+            }
+
+            recordBtn.classList.remove('recording');
+            recordBtnText.textContent = 'Start Recording';
+            stopTimer();
+            
+            if (currentMode === 'rest') {
+                showStatus('Processing audio...', 'processing');
+            }
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            timer.textContent = '00:00';
+        }
+
+        async function sendToREST() {
+            try {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+                formData.append('language', languageSelect.value);
+
+                const response = await fetch('/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                transcriptionText.textContent = data.text || data.error || 'No transcription received';
+                transcriptionText.classList.remove('empty');
+                showStatus('Transcription complete!', 'success');
+            } catch (error) {
+                console.error('Error sending to REST:', error);
+                showStatus('Error: ' + error.message, 'error');
+                transcriptionText.textContent = 'Error: ' + error.message;
+                transcriptionText.classList.remove('empty');
+            }
+        }
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const lang = languageSelect.value;
+            const wsUrl = `${protocol}//${window.location.host}/ws/transcribe?lang=${lang}`;
+            
+            ws = new WebSocket(wsUrl);
+            wsBuffer = [];
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                showStatus('WebSocket connected. Recording...', 'info');
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.text) {
+                        if (data.type === 'partial') {
+                            partialText.textContent = data.text;
+                            partialTranscription.style.display = 'block';
+                        } else {
+                            transcriptionText.textContent = data.text;
+                            transcriptionText.classList.remove('empty');
+                            partialTranscription.style.display = 'none';
+                            showStatus('Transcription complete!', 'success');
+                        }
+                    } else if (data.error) {
+                        showStatus('Error: ' + data.error, 'error');
+                        transcriptionText.textContent = 'Error: ' + data.error;
+                        transcriptionText.classList.remove('empty');
+                    }
+                } catch (error) {
+                    console.error('Error parsing WebSocket message:', error);
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                showStatus('WebSocket connection error', 'error');
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket closed');
+            };
+        }
+
+        function sendWebSocketEnd() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'end' }));
+                showStatus('Processing final transcription...', 'processing');
+            }
+        }
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (ws) {
+                ws.close();
+            }
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        });
+    </script>
+</body>
+</html>
+

@@ -6,8 +6,16 @@ services:
       dockerfile: Dockerfile
     image: whisper-node:pnpm
     ports:
-      - "8000:8000"
+      - "${HOST_PORT}:8000"
     restart: unless-stopped
+    environment:
+      - PORT=8000
+      - WHISPER_BEAM_SIZE=${WHISPER_BEAM_SIZE:-1}
+      - WHISPER_THREADS=${WHISPER_THREADS:-8}
+      - DEFAULT_LANGUAGE=${DEFAULT_LANGUAGE:-auto}
+      - WS_INITIAL_THRESHOLD=${WS_INITIAL_THRESHOLD:-32000}
+      - WS_PROCESSING_THRESHOLD=${WS_PROCESSING_THRESHOLD:-64000}
+      - WS_CHECK_INTERVAL=${WS_CHECK_INTERVAL:-1000}
     volumes:
       # Mount source code directory for hot reload during development
       - ./src:/app/src

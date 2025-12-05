@@ -16,15 +16,38 @@ A Node.js API service for audio transcription using OpenAI's Whisper model via [
 - Make (optional, for convenience commands)
 - Audio file in WAV format for testing
 
+## Configuration
+
+The service uses environment variables for configuration. Copy `.env.example` to `.env` and adjust as needed:
+
+```bash
+cp .env.example .env
+```
+
+**Key Configuration Variables**:
+- `HOST_PORT`: External port for accessing the service (default: `64150`)
+- `PORT`: Internal container port (default: `8000`)
+- `WHISPER_BEAM_SIZE`: Beam size for Whisper inference (default: `1` for speed)
+- `WHISPER_THREADS`: Number of threads for Whisper processing (default: `8`)
+- `DEFAULT_LANGUAGE`: Default language for transcription (default: `auto`)
+- `WS_INITIAL_THRESHOLD`: Bytes to accumulate before starting real-time processing (default: `32000` = ~1 second)
+- `WS_PROCESSING_THRESHOLD`: Bytes of new data required to trigger processing (default: `64000` = ~2 seconds)
+- `WS_CHECK_INTERVAL`: Milliseconds between checks for new data (default: `1000`)
+
+See `.env.example` for all available options and their descriptions.
+
 ## Quick Start
 
 ### Using Docker Compose (Recommended)
 
 ```bash
+# Copy environment file (optional, uses defaults if not present)
+cp .env.example .env
+
 # Build and start the service
 docker-compose up --build
 
-# The service will be available at http://localhost:8000
+# The service will be available at http://localhost:64150 (or your configured HOST_PORT)
 ```
 
 ### Using Make Commands
